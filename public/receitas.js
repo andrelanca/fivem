@@ -6,6 +6,7 @@ window.RECEITAS = {
   "Aço":              { "Carvão": 1, "Lingote de ferro": 1 },
   "Bronze":           { "Cobre": 1, "Estanho": 1 },
   "Polímero":         { "Carvão": 1, "Petróleo": 1, "Vidro": 1 },
+  "ABS":              { "Fibra": 1, "Plástico": 1 },   // também no fivem-market (lib/conversions.js → RECIPES)
 };
 
 // Minas: entregas e devolvem o que sobra. Por cada 1 unidade entregue sai isto (10 lingotes de cobre → 8 Cobre).

@@ -74,7 +74,7 @@ groups: [
 Preços: `https://fivem-market.andrelanca.com/api/prices` (JSON público com CORS, do repo `andrelanca/fivem-market`) — o
 **mínimo** de cada material. Tudo passa por **`public/market.js`** (`Market.load()` → `find(nome)`):
 - nomes comparados com `Market.norm` (sem acentos/maiúsculas/plurais, ignora "de/da/do": "Lingote de ferro" = "Lingote Ferro");
-- se o mercado não tem o material mas há receita em **`public/receitas.js`** (Aço, Bronze, Polímero, Lingote de ferro —
+- se o mercado não tem o material mas há receita em **`public/receitas.js`** (Aço, Bronze, Polímero, Lingote de ferro, ABS = 1 Fibra + 1 Plástico —
   a página da Siderurgia lê os itens daí), o preço é a soma dos materiais da receita (`made: true`, `missing` = o que
   ficou sem preço, ex.: Petróleo). Receita nova de um material intermédio → juntar em `receitas.js`.
 - o `/api/prices` também traz os **preços à mão** do fivem-market (Análise → Preços à mão, `source: "manual"`) para
