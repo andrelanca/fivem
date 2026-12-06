@@ -36,6 +36,10 @@
             <button type="button" data-mode="com" aria-pressed="true">Com materiais</button>
             <button type="button" data-mode="sem" aria-pressed="false">Sem materiais</button>
           </div>
+          <div class="tabs seg" role="group" aria-label="Cliente" id="client">
+            <button type="button" data-client="civis" aria-pressed="true">Civis</button>
+            <button type="button" data-client="parc" aria-pressed="false">Parcerias</button>
+          </div>
           <input type="search" class="field" id="search" name="q" autocomplete="off" placeholder="Procurar em Todos" aria-label="Procurar em Todos">
         </div>
         <div id="list"></div>
@@ -44,17 +48,16 @@
       <aside class="ficha grained" aria-labelledby="ficha-title">
         <div class="ficha-head"><h2 id="ficha-title">Ficha</h2><span class="units" id="units">0 itens</span></div>
         <div class="big" aria-live="polite">
-          <div class="lbl">Custo a civis, <span class="mode-txt">com materiais</span> (tabela + Blip)</div>
-          <div class="figure" id="t-civis">0</div>
+          <div class="lbl" id="price-lbl">Preço a civis, com materiais (tabela + Blip)</div>
+          <div class="figure" id="t-price">0</div>
         </div>
         <dl class="rows">
-          <div><dt>Custo a parcerias, <span class="mode-txt">com materiais</span></dt><dd class="figure" id="t-parc">0</dd></div>
           <div><dt>Blip</dt><dd class="figure" id="t-blip">0</dd></div>
           <div><dt id="lucro-lbl">Lucro, parcerias − Blip</dt><dd class="figure" id="t-lucro">0</dd></div>
           <div id="row-cost" hidden><dt>Custo dos materiais</dt><dd class="figure" id="t-cost">0</dd></div>
         </dl>
         <label class="chk"><input type="checkbox" id="show-cost" name="show-cost"> Mostrar custo dos materiais</label>
-        <div>
+        <div id="mats-box" hidden>
           <h3>Materiais necessários</h3>
           <div id="mats"></div>
           <p class="note" id="price-note"></p>
@@ -96,7 +99,7 @@
 </main>
 
 <div class="dock" id="dock">
-  <div><span class="lbl">Civis, <span id="d-units">0 itens</span></span><span class="figure" id="d-civis">0</span></div>
+  <div><span class="lbl"><span id="d-client">Civis</span>, <span id="d-units">0 itens</span></span><span class="figure" id="d-price">0</span></div>
   <a class="btn" href="#ficha-title" id="d-go">Ver ficha</a>
 </div>
 
@@ -163,6 +166,8 @@ let mode = load("crafting-mode", "com") === "sem" ? "sem" : "com";
 let showCost = load("crafting-show-cost", false) === true;
 // civis pagam o preço da tabela + o Blip; parcerias só o preço da tabela
 const parcOf = it => it[mode], civisOf = it => it[mode] + it.b;
+let client = load("crafting-client", "civis") === "parc" ? "parc" : "civis"; // para quem vendes
+const priceOf = it => client === "civis" ? civisOf(it) : parcOf(it);
 
 const list = document.getElementById("list");
 const tabs = document.getElementById("tabs");
@@ -171,15 +176,15 @@ tabs.innerHTML = [{ id: "todos", name: "Todos" }, ...CATS].map(c =>
   `<button type="button" role="tab" data-cat="${c.id}" aria-selected="${c.id === cat}">${esc(c.name)}<span class="n" id="cnt-${c.id}"></span></button>`).join("");
 
 list.innerHTML = `<table class="sheet">
-  <thead><tr><th>Acessório</th><th>Materiais</th><th class="num">Blip</th><th class="num">Civis</th><th class="num">Parcerias</th><th class="num">Quantidade</th></tr></thead>
+  <thead><tr><th>Acessório</th><th>Materiais</th><th class="num">Blip</th><th class="num" id="th-price">Civis</th><th class="num">Lucro</th><th class="num">Quantidade</th></tr></thead>
   ${CATS.map(c => `<tbody class="group" data-cat="${c.id}">
     <tr class="ghead"><td colspan="6"><h2>${esc(c.name)}</h2></td></tr>
     ${c.items.map(it => `<tr class="item" data-key="${it.key}" data-search="${esc((c.name + " " + it.n + " " + it.g).toLowerCase())}">
       <td class="desc"><div class="name">${esc(it.n)}</div><div class="guns">${esc(it.g)}</div></td>
       <td class="mats">${esc(it.mt)}</td>
       <td class="num price" data-label="Blip" data-k="blip"></td>
-      <td class="num price sem" data-label="Civis" data-k="civis"></td>
-      <td class="num price" data-label="Parcerias" data-k="parc"></td>
+      <td class="num price sem" data-label="Preço" data-k="price"></td>
+      <td class="num price" data-label="Lucro" data-k="lucro"></td>
       <td class="num qcell"><div class="qty">
         <button type="button" data-d="-1" aria-label="Menos ${esc(it.n)} (${esc(c.name)})">−</button>
         <input type="number" min="0" step="1" inputmode="numeric" name="q-${it.key}" id="q-${it.key}" aria-label="Quantidade ${esc(it.n)} (${esc(c.name)})">
@@ -196,19 +201,19 @@ document.getElementById("prices-grid").innerHTML = MAT_ORDER.map((k, i) => `
   <input class="field" type="number" min="0" step="any" inputmode="decimal" name="mp-${i}" id="mp-${i}" data-mat="${esc(k)}" placeholder="0"></label>`).join("");
 
 function render() {
-  const mats = {}; let blip = 0, civis = 0, parc = 0, units = 0; const sel = [];
+  const mats = {}; let blip = 0, price = 0, units = 0; const sel = [];
   items.forEach(it => {
     const q = qty[it.key] || 0;
     const row = list.querySelector(`[data-key="${it.key}"]`);
     row.classList.toggle("on", q > 0);
-    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "civis" ? civisOf(it) : parcOf(it)); });
+    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "price" ? priceOf(it) : priceOf(it) - it.b); });
     row.querySelector('button[data-d="-1"]').disabled = q === 0;
     const inp = document.getElementById("q-" + it.key);
     if (document.activeElement !== inp) inp.value = q || "";
     if (!q) return;
     units += q;
     for (const [k, v] of Object.entries(it.m)) mats[k] = (mats[k] || 0) + v * q;
-    blip += it.b * q; civis += civisOf(it) * q; parc += parcOf(it) * q;
+    blip += it.b * q; price += priceOf(it) * q;
     sel.push({ it, q });
   });
   CATS.forEach(c => {
@@ -219,25 +224,29 @@ function render() {
   const mk = MAT_ORDER.filter(k => mats[k]);
   const cost = mk.reduce((s, k) => s + mats[k] * (matPrice[k] || 0), 0);
   document.getElementById("units").textContent = units + (units === 1 ? " item" : " itens");
-  document.getElementById("t-civis").textContent = fmt(civis);
-  document.getElementById("d-civis").textContent = fmt(civis);
+  const who = client === "civis" ? "civis" : "parcerias", mt = mode === "com" ? "com materiais" : "sem materiais";
+  document.getElementById("t-price").textContent = fmt(price);
+  document.getElementById("d-price").textContent = fmt(price);
+  document.getElementById("d-client").textContent = client === "civis" ? "Civis" : "Parcerias";
+  document.getElementById("th-price").textContent = client === "civis" ? "Civis" : "Parcerias";
+  document.getElementById("price-lbl").textContent = `Preço a ${who}, ${mt}` + (client === "civis" ? " (tabela + Blip)" : " (tabela)");
   document.getElementById("d-units").textContent = units + (units === 1 ? " item" : " itens");
-  document.getElementById("t-parc").textContent = fmt(parc);
   document.getElementById("t-blip").textContent = fmt(blip);
   document.getElementById("t-cost").textContent = fmt(cost);
-  // lucro = parcerias − Blip; sem materiais os materiais são nossos, por isso também saem
-  const lucro = parc - blip - (mode === "sem" ? cost : 0);
+  // lucro = preço − Blip; sem materiais os materiais são nossos, por isso também saem
+  const lucro = price - blip - (mode === "sem" ? cost : 0);
   const noPrice = mode === "sem" && mk.some(k => !matPrice[k]);
   const lu = document.getElementById("t-lucro");
   lu.textContent = (lucro < 0 ? "−" : "") + fmt(Math.abs(lucro));
   lu.className = "figure" + (lucro > 0 ? " pos" : lucro < 0 ? " neg" : "");
   document.getElementById("lucro-lbl").textContent = mode === "sem"
-    ? "Lucro, parcerias − Blip − materiais" + (noPrice ? " (falta preço)" : "")
-    : "Lucro, parcerias − Blip";
+    ? `Lucro, ${who} − Blip − materiais` + (noPrice ? " (falta preço)" : "")
+    : `Lucro, ${who} − Blip`;
   document.getElementById("row-cost").hidden = !showCost;
+  document.getElementById("mats-box").hidden = !showCost;
+  document.querySelectorAll("#client button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.client === client)));
   document.getElementById("show-cost").checked = showCost;
   document.querySelectorAll("#matmode button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
-  document.querySelectorAll(".mode-txt").forEach(el => { el.textContent = mode === "com" ? "com materiais" : "sem materiais"; });
   document.getElementById("mats").innerHTML = mk.length
     ? `<table class="list"><thead><tr><th>Material</th><th class="num">Quantidade</th><th class="num">Custo</th></tr></thead><tbody>${mk.map(k => `<tr><td>${esc(k)}</td><td class="num">${fmt(mats[k])}</td><td class="num${matPrice[k] ? "" : " dim"}">${matPrice[k] ? fmt(mats[k] * matPrice[k]) : "sem preço"}</td></tr>`).join("")}</tbody></table>`
     : `<p class="empty">A ficha está vazia. Usa o + numa linha da tabela para juntar acessórios ou kevlar.</p>`;
@@ -249,7 +258,7 @@ function render() {
     ? `<table class="list"><tbody>${sel.map(s => `<tr><td>${esc(s.it.n)} <span class="empty">${esc(s.it.cat.name)}</span></td><td class="num">${s.q}×</td></tr>`).join("")}</tbody></table>`
     : `<p class="empty">Sem itens.</p>`;
   store("crafting-qty", qty);
-  return { mats, mk, blip, civis, parc, lucro, sel, cost };
+  return { mats, mk, blip, price, who, mt, lucro, sel, cost };
 }
 
 // cada separador tem a sua própria pesquisa
@@ -292,6 +301,10 @@ searchEl.addEventListener("input", () => { searchByCat[cat] = searchEl.value; fi
 document.getElementById("matmode").addEventListener("click", e => {
   const b = e.target.closest("button[data-mode]"); if (!b) return;
   mode = b.dataset.mode; store("crafting-mode", mode); render();
+});
+document.getElementById("client").addEventListener("click", e => {
+  const b = e.target.closest("button[data-client]"); if (!b) return;
+  client = b.dataset.client; store("crafting-client", client); render();
 });
 document.getElementById("show-cost").addEventListener("change", e => { showCost = e.target.checked; store("crafting-show-cost", showCost); render(); });
 
@@ -416,8 +429,7 @@ document.getElementById("copy").addEventListener("click", () => {
   const txt = [
     "MATERIAIS", ...r.mk.map(k => `- ${fmt(r.mats[k])} ${k}`), "",
     `Dinheiro (Blip): ${fmt(r.blip)}`,
-    `Civis (${mode} materiais): ${fmt(r.civis)}`,
-    `Parcerias (${mode} materiais): ${fmt(r.parc)}`,
+    `Preço a ${r.who} (${r.mt}): ${fmt(r.price)}`,
     `Lucro: ${fmt(r.lucro)}`
   ].join("\n");
   navigator.clipboard.writeText(txt).then(() => toast("Materiais, Blip e preços copiados."), () => toast("Este browser não deixou copiar. Tenta noutro browser."));
