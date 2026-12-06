@@ -162,3 +162,8 @@ label.btn { display: inline-flex; align-items: center; justify-content: center; 
 .sheet-p .u { grid-column: 1; color: var(--color-muted); font-size: var(--text-sm); }
 .sheet-p .field { grid-column: 2; grid-row: 1 / span 2; width: 9rem; text-align: right; font: 400 var(--text-xl)/1 var(--font-display); font-variant-numeric: tabular-nums; }
 @media (max-width: 40rem) { #search { max-width: none; flex-basis: 100%; } }
+
+/* switch com/sem materiais (Crafting) e caixa de mostrar/esconder */
+.tabs.seg button[aria-pressed="true"] { color: var(--color-ink); border-color: var(--color-ink); }
+.chk { display: inline-flex; align-items: center; gap: var(--space-xs); color: var(--color-muted); font-size: var(--text-sm); cursor: pointer; min-height: 32px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--color-accent); margin: 0; }

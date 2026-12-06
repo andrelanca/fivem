@@ -95,6 +95,9 @@ mesmo que 8 Cobre): `Market.find("Lingote de cobre")` → 0,8 × mínimo do Cobr
 com a conta por baixo ("0,8 × 390 €"). Um valor `derived` **não conta como custo** no motor (`costOf`) — não é o que
 pagaste; com preço à mão no fivem-market (o que pagas pelos lingotes) aparece o Custo e o lucro.
 
-**Crafting (acessórios)**: atualiza os preços dos materiais **ao abrir** (`updateFromMarket(true)`) sem mexer nos
+**Crafting (acessórios)** (pedido 2026-12-06): cada item tem `b` (Blip), `sem`/`com` (preço da tabela s/ e c/ materiais).
+Civis = tabela + Blip, Parcerias = só a tabela; switch **Com/Sem materiais** (default com, `localStorage` `crafting-mode`).
+A ficha mostra Civis, Parcerias e Blip; o custo dos materiais só com a caixa "Mostrar custo dos materiais" (`crafting-show-cost`).
+Atualiza os preços dos materiais **ao abrir** (`updateFromMarket(true)`) sem mexer nos
 postos à mão (`localStorage` `crafting-mat-manual`); botão **Atualizar do mercado** troca todos. Origem por material
 em `crafting-mat-src` ("mercado, DD/MM" / "feito na Siderurgia, DD/MM" (prefixo `f:`) / "posto à mão").

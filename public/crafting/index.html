@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora de Crafting</title>
-<meta name="description" content="Calcula materiais, custo e preço de venda dos acessórios de armas e kevlar para o servidor FiveM.">
+<meta name="description" content="Calcula materiais, Blip e preço a civis e parcerias dos acessórios de armas e kevlar para o servidor FiveM.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@200;400&family=Barlow:wght@300;400;500&display=swap">
@@ -32,6 +32,10 @@
       <div>
         <div class="toolbar">
           <div class="tabs" role="tablist" aria-label="Categoria" id="tabs"></div>
+          <div class="tabs seg" role="group" aria-label="Materiais" id="matmode">
+            <button type="button" data-mode="com" aria-pressed="true">Com materiais</button>
+            <button type="button" data-mode="sem" aria-pressed="false">Sem materiais</button>
+          </div>
           <input type="search" class="field" id="search" name="q" autocomplete="off" placeholder="Procurar em Todos" aria-label="Procurar em Todos">
         </div>
         <div id="list"></div>
@@ -40,15 +44,15 @@
       <aside class="ficha grained" aria-labelledby="ficha-title">
         <div class="ficha-head"><h2 id="ficha-title">Ficha</h2><span class="units" id="units">0 itens</span></div>
         <div class="big" aria-live="polite">
-          <div class="lbl">Total, Blip + materiais +15%</div>
-          <div class="figure" id="t-total15">0</div>
+          <div class="lbl">Custo a civis, <span class="mode-txt">com materiais</span> (tabela + Blip)</div>
+          <div class="figure" id="t-civis">0</div>
         </div>
         <dl class="rows">
+          <div><dt>Custo a parcerias, <span class="mode-txt">com materiais</span></dt><dd class="figure" id="t-parc">0</dd></div>
           <div><dt>Blip</dt><dd class="figure" id="t-blip">0</dd></div>
-          <div><dt>Custo dos materiais</dt><dd class="figure" id="t-cost">0</dd></div>
-          <div><dt>Custo dos materiais +15%</dt><dd class="figure" id="t-cost15">0</dd></div>
-          <div><dt>Total sujo</dt><dd class="figure" id="t-sujo">0</dd></div>
+          <div id="row-cost" hidden><dt>Custo dos materiais</dt><dd class="figure" id="t-cost">0</dd></div>
         </dl>
+        <label class="chk"><input type="checkbox" id="show-cost" name="show-cost"> Mostrar custo dos materiais</label>
         <div>
           <h3>Materiais necessários</h3>
           <div id="mats"></div>
@@ -91,7 +95,7 @@
 </main>
 
 <div class="dock" id="dock">
-  <div><span class="lbl">Total +15%, <span id="d-units">0 itens</span></span><span class="figure" id="d-total15">0</span></div>
+  <div><span class="lbl">Civis, <span id="d-units">0 itens</span></span><span class="figure" id="d-civis">0</span></div>
   <a class="btn" href="#ficha-title" id="d-go">Ver ficha</a>
 </div>
 
@@ -100,40 +104,40 @@
 const AL = "Alumínio", PL = "Plástico", AC = "Aço", RE = "Resto Eletrónico", FI = "Fibra", PE = "Pele", CO = "Couro", TE = "Tecido";
 const CATS = [
   { id: "pistol", name: "Pistol", items: [
-    { n: "Compensador", g: "Fajutas | Revolver", m: { [AL]: 2, [AC]: 2 }, p: [350, 1850, 4350] },
-    { n: "Ext. Clip", g: "Vintage | Fajuta | AP Pistol | Tec 9 | .50", m: { [AL]: 3, [PL]: 3 }, p: [1250, 3750, 8750] },
-    { n: "FlashLight", g: "Fajuta | Revolver | AP Pistol | .50", m: { [RE]: 2 }, p: [500, 1500, 3000] },
-    { n: "Scope", g: "Fajuta", m: { [RE]: 2 }, p: [500, 1500, 3000] },
-    { n: "Supressor", g: "Vintage | Fajuta | AP Pistol | Tec 9 | .50", m: { [AL]: 3, [PL]: 3 }, p: [1250, 3750, 8750] },
+    { n: "Compensador", g: "Fajutas | Revolver", m: { [AL]: 2, [AC]: 2 }, b: 350, sem: 4000, com: 1500 },
+    { n: "Ext. Clip", g: "Vintage | Fajuta | AP Pistol | Tec 9 | .50", m: { [AL]: 3, [PL]: 3 }, b: 1250, sem: 7500, com: 2500 },
+    { n: "FlashLight", g: "Fajuta | Revolver | AP Pistol | .50", m: { [RE]: 2 }, b: 500, sem: 2500, com: 1000 },
+    { n: "Scope", g: "Fajuta", m: { [RE]: 2 }, b: 500, sem: 2500, com: 1000 },
+    { n: "Supressor", g: "Vintage | Fajuta | AP Pistol | Tec 9 | .50", m: { [AL]: 3, [PL]: 3 }, b: 1250, sem: 7500, com: 2500 },
   ]},
   { id: "smg", name: "SMG", items: [
-    { n: "Ext. Clip", g: "Micro-Uzi | PDW | Thompson | P90", m: { [AL]: 7, [PL]: 7 }, p: [2500, 8500, 20000] },
-    { n: "FlashLight | Scope", g: "Micro-Uzi | PDW | P90", m: { [RE]: 3 }, p: [750, 1750, 3950] },
-    { n: "Supressor", g: "Micro-Uzi | P90", m: { [AL]: 5, [PL]: 5 }, p: [1500, 5500, 14000] },
+    { n: "Ext. Clip", g: "Micro-Uzi | PDW | Thompson | P90", m: { [AL]: 7, [PL]: 7 }, b: 2500, sem: 17500, com: 6000 },
+    { n: "FlashLight | Scope", g: "Micro-Uzi | PDW | P90", m: { [RE]: 3 }, b: 750, sem: 3200, com: 1000 },
+    { n: "Supressor", g: "Micro-Uzi | P90", m: { [AL]: 5, [PL]: 5 }, b: 1500, sem: 12500, com: 4000 },
   ]},
   { id: "rifle", name: "Rifle", items: [
-    { n: "Supressor", g: "AK | Famas | TAR-21", m: { [AL]: 10, [PL]: 10 }, p: [3500, 11000, 28500] },
-    { n: "Ext. Clip", g: "AK | Famas | TAR-21", m: { [AL]: 12, [PL]: 12 }, p: [4500, 14500, 34500] },
-    { n: "Scope | Flashlight", g: "AK | Famas | TAR-21", m: { [RE]: 3 }, p: [750, 1750, 3950] },
+    { n: "Supressor", g: "AK | Famas | TAR-21", m: { [AL]: 10, [PL]: 10 }, b: 3500, sem: 25000, com: 7500 },
+    { n: "Ext. Clip", g: "AK | Famas | TAR-21", m: { [AL]: 12, [PL]: 12 }, b: 4500, sem: 30000, com: 10000 },
+    { n: "Scope | Flashlight", g: "AK | Famas | TAR-21", m: { [RE]: 3 }, b: 750, sem: 3200, com: 1000 },
   ]},
   { id: "mk2", name: "MK2", items: [
-    { n: "Heavy Barrel", g: "AK | Famas", m: { [AL]: 10, [PL]: 10 }, p: [3500, 11000, 28500] },
-    { n: "Small Scope", g: "Revolver | AK | Famas", m: { [RE]: 3 }, p: [750, 1750, 3950] },
-    { n: "Large Scope", g: "AK | Famas", m: { [RE]: 3 }, p: [750, 1750, 3950] },
-    { n: "Flat Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, p: [2000, 7000, 19500] },
-    { n: "Fat-End Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, p: [2000, 7000, 19500] },
-    { n: "Heavy Duty Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, p: [2000, 7000, 19500] },
-    { n: "Tactical Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, p: [2000, 7000, 19500] },
-    { n: "Slanted Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, p: [2000, 7000, 19500] },
-    { n: "Slip-End Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, p: [2000, 7000, 19500] },
-    { n: "Precision Muzzle", g: "AK | Famas", m: { [AL]: 10, [PL]: 10 }, p: [3500, 11000, 28500] },
+    { n: "Heavy Barrel", g: "AK | Famas", m: { [AL]: 10, [PL]: 10 }, b: 3500, sem: 25000, com: 7500 },
+    { n: "Small Scope", g: "Revolver | AK | Famas", m: { [RE]: 3 }, b: 750, sem: 3200, com: 1000 },
+    { n: "Large Scope", g: "AK | Famas", m: { [RE]: 3 }, b: 750, sem: 3200, com: 1000 },
+    { n: "Flat Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, b: 2000, sem: 17500, com: 5000 },
+    { n: "Fat-End Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, b: 2000, sem: 17500, com: 5000 },
+    { n: "Heavy Duty Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, b: 2000, sem: 17500, com: 5000 },
+    { n: "Tactical Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, b: 2000, sem: 17500, com: 5000 },
+    { n: "Slanted Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, b: 2000, sem: 17500, com: 5000 },
+    { n: "Slip-End Muzzle", g: "AK | Famas", m: { [AL]: 7, [PL]: 7 }, b: 2000, sem: 17500, com: 5000 },
+    { n: "Precision Muzzle", g: "AK | Famas", m: { [AL]: 10, [PL]: 10 }, b: 3500, sem: 25000, com: 7500 },
   ]},
   { id: "extras", name: "Extras", items: [
-    { n: "Drum", g: "Tec-9 | Draco | PDW", m: { [AL]: 10, [PL]: 10 }, p: [3500, 11000, 28500] },
-    { n: "Grip", g: "PDW | AK | Famas", m: { [AL]: 10, [PL]: 10 }, p: [3500, 11000, 28500] },
+    { n: "Drum", g: "Tec-9 | Draco | PDW", m: { [AL]: 10, [PL]: 10 }, b: 3500, sem: 25000, com: 7500 },
+    { n: "Grip", g: "PDW | AK | Famas", m: { [AL]: 10, [PL]: 10 }, b: 3500, sem: 25000, com: 7500 },
   ]},
   { id: "kevs", name: "Kevs", items: [
-    { n: "Kevlar", g: "Colete", m: { [FI]: 5, [PE]: 3, [CO]: 2, [TE]: 5 }, p: [5500, 17000, 23500] },
+    { n: "Kevlar", g: "Colete", m: { [FI]: 5, [PE]: 3, [CO]: 2, [TE]: 5 }, b: 5500, sem: 18000, com: 6000 },
   ]},
 ];
 const MAT_ORDER = [AL, PL, AC, RE, FI, PE, CO, TE];
@@ -153,7 +157,11 @@ let matManual = load("crafting-mat-manual", null); // materiais com preço posto
 if (!Array.isArray(matManual)) matManual = []; // antes desta versão os preços eram colados do mercado → nada conta como à mão
 const storageOk = (() => { try { const k = "crafting-test"; localStorage.setItem(k, "1"); const ok = localStorage.getItem(k) === "1"; localStorage.removeItem(k); return ok; } catch (e) { return false; } })();
 let cat = "todos";
-const MAT_MARKUP = 1.15; // os materiais são a dinheiro limpo: +15% na ficha
+// "com" = o cliente traz os materiais (coluna c/materiais da tabela), "sem" = os materiais são nossos
+let mode = load("crafting-mode", "com") === "sem" ? "sem" : "com";
+let showCost = load("crafting-show-cost", false) === true;
+// civis pagam o preço da tabela + o Blip; parcerias só o preço da tabela
+const parcOf = it => it[mode], civisOf = it => it[mode] + it.b;
 
 const list = document.getElementById("list");
 const tabs = document.getElementById("tabs");
@@ -162,15 +170,15 @@ tabs.innerHTML = [{ id: "todos", name: "Todos" }, ...CATS].map(c =>
   `<button type="button" role="tab" data-cat="${c.id}" aria-selected="${c.id === cat}">${esc(c.name)}<span class="n" id="cnt-${c.id}"></span></button>`).join("");
 
 list.innerHTML = `<table class="sheet">
-  <thead><tr><th>Acessório</th><th>Materiais</th><th class="num">Blip</th><th class="num">Parceria</th><th class="num">Sem material</th><th class="num">Quantidade</th></tr></thead>
+  <thead><tr><th>Acessório</th><th>Materiais</th><th class="num">Blip</th><th class="num">Civis</th><th class="num">Parcerias</th><th class="num">Quantidade</th></tr></thead>
   ${CATS.map(c => `<tbody class="group" data-cat="${c.id}">
     <tr class="ghead"><td colspan="6"><h2>${esc(c.name)}</h2></td></tr>
     ${c.items.map(it => `<tr class="item" data-key="${it.key}" data-search="${esc((c.name + " " + it.n + " " + it.g).toLowerCase())}">
       <td class="desc"><div class="name">${esc(it.n)}</div><div class="guns">${esc(it.g)}</div></td>
       <td class="mats">${esc(it.mt)}</td>
-      <td class="num price" data-label="Blip" data-i="0"></td>
-      <td class="num price" data-label="Parceria" data-i="1"></td>
-      <td class="num price sem" data-label="Sem material" data-i="2"></td>
+      <td class="num price" data-label="Blip" data-k="blip"></td>
+      <td class="num price sem" data-label="Civis" data-k="civis"></td>
+      <td class="num price" data-label="Parcerias" data-k="parc"></td>
       <td class="num qcell"><div class="qty">
         <button type="button" data-d="-1" aria-label="Menos ${esc(it.n)} (${esc(c.name)})">−</button>
         <input type="number" min="0" step="1" inputmode="numeric" name="q-${it.key}" id="q-${it.key}" aria-label="Quantidade ${esc(it.n)} (${esc(c.name)})">
@@ -187,19 +195,19 @@ document.getElementById("prices-grid").innerHTML = MAT_ORDER.map((k, i) => `
   <input class="field" type="number" min="0" step="any" inputmode="decimal" name="mp-${i}" id="mp-${i}" data-mat="${esc(k)}" placeholder="0"></label>`).join("");
 
 function render() {
-  const mats = {}; let blip = 0, units = 0; const sel = [];
+  const mats = {}; let blip = 0, civis = 0, parc = 0, units = 0; const sel = [];
   items.forEach(it => {
     const q = qty[it.key] || 0;
     const row = list.querySelector(`[data-key="${it.key}"]`);
     row.classList.toggle("on", q > 0);
-    row.querySelectorAll("td.price").forEach(td => { const i = +td.dataset.i; td.textContent = fmt(it.p[i]); });
+    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "civis" ? civisOf(it) : parcOf(it)); });
     row.querySelector('button[data-d="-1"]').disabled = q === 0;
     const inp = document.getElementById("q-" + it.key);
     if (document.activeElement !== inp) inp.value = q || "";
     if (!q) return;
     units += q;
     for (const [k, v] of Object.entries(it.m)) mats[k] = (mats[k] || 0) + v * q;
-    blip += it.p[0] * q;
+    blip += it.b * q; civis += civisOf(it) * q; parc += parcOf(it) * q;
     sel.push({ it, q });
   });
   CATS.forEach(c => {
@@ -209,16 +217,17 @@ function render() {
   document.getElementById("cnt-todos").textContent = units || "";
   const mk = MAT_ORDER.filter(k => mats[k]);
   const cost = mk.reduce((s, k) => s + mats[k] * (matPrice[k] || 0), 0);
-  const cost15 = cost * MAT_MARKUP;
-  const total15 = blip + cost15;
   document.getElementById("units").textContent = units + (units === 1 ? " item" : " itens");
-  document.getElementById("t-total15").textContent = fmt(total15);
-  document.getElementById("d-total15").textContent = fmt(total15);
+  document.getElementById("t-civis").textContent = fmt(civis);
+  document.getElementById("d-civis").textContent = fmt(civis);
   document.getElementById("d-units").textContent = units + (units === 1 ? " item" : " itens");
+  document.getElementById("t-parc").textContent = fmt(parc);
   document.getElementById("t-blip").textContent = fmt(blip);
   document.getElementById("t-cost").textContent = fmt(cost);
-  document.getElementById("t-cost15").textContent = fmt(cost15);
-  document.getElementById("t-sujo").textContent = fmt(total15);
+  document.getElementById("row-cost").hidden = !showCost;
+  document.getElementById("show-cost").checked = showCost;
+  document.querySelectorAll("#matmode button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
+  document.querySelectorAll(".mode-txt").forEach(el => { el.textContent = mode === "com" ? "com materiais" : "sem materiais"; });
   document.getElementById("mats").innerHTML = mk.length
     ? `<table class="list"><thead><tr><th>Material</th><th class="num">Quantidade</th><th class="num">Custo</th></tr></thead><tbody>${mk.map(k => `<tr><td>${esc(k)}</td><td class="num">${fmt(mats[k])}</td><td class="num${matPrice[k] ? "" : " dim"}">${matPrice[k] ? fmt(mats[k] * matPrice[k]) : "sem preço"}</td></tr>`).join("")}</tbody></table>`
     : `<p class="empty">A ficha está vazia. Usa o + numa linha da tabela para juntar acessórios ou kevlar.</p>`;
@@ -230,7 +239,7 @@ function render() {
     ? `<table class="list"><tbody>${sel.map(s => `<tr><td>${esc(s.it.n)} <span class="empty">${esc(s.it.cat.name)}</span></td><td class="num">${s.q}×</td></tr>`).join("")}</tbody></table>`
     : `<p class="empty">Sem itens.</p>`;
   store("crafting-qty", qty);
-  return { mats, mk, blip, sel, cost, cost15, total15 };
+  return { mats, mk, blip, civis, parc, sel, cost };
 }
 
 // cada separador tem a sua própria pesquisa
@@ -270,6 +279,11 @@ list.addEventListener("input", e => {
 list.addEventListener("focusout", e => { if (e.target.matches(".qty input")) render(); });
 tabs.addEventListener("click", e => { const b = e.target.closest("button[data-cat]"); if (!b) return; cat = b.dataset.cat; syncSearch(); filter(); });
 searchEl.addEventListener("input", () => { searchByCat[cat] = searchEl.value; filter(); });
+document.getElementById("matmode").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]"); if (!b) return;
+  mode = b.dataset.mode; store("crafting-mode", mode); render();
+});
+document.getElementById("show-cost").addEventListener("change", e => { showCost = e.target.checked; store("crafting-show-cost", showCost); render(); });
 
 
 const grid = document.getElementById("prices-grid");
@@ -391,9 +405,11 @@ document.getElementById("copy").addEventListener("click", () => {
   if (!r.sel.length) { toast("A ficha está vazia, não há nada para copiar."); return; }
   const txt = [
     "MATERIAIS", ...r.mk.map(k => `- ${fmt(r.mats[k])} ${k}`), "",
-    `Dinheiro (Blip): ${fmt(r.blip)}`
+    `Dinheiro (Blip): ${fmt(r.blip)}`,
+    `Civis (${mode} materiais): ${fmt(r.civis)}`,
+    `Parcerias (${mode} materiais): ${fmt(r.parc)}`
   ].join("\n");
-  navigator.clipboard.writeText(txt).then(() => toast("Materiais e Blip copiados."), () => toast("Este browser não deixou copiar. Tenta noutro browser."));
+  navigator.clipboard.writeText(txt).then(() => toast("Materiais, Blip e preços copiados."), () => toast("Este browser não deixou copiar. Tenta noutro browser."));
 });
 
 function route() {
