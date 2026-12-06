@@ -36,10 +36,6 @@
             <button type="button" data-mode="com" aria-pressed="true">Com materiais</button>
             <button type="button" data-mode="sem" aria-pressed="false">Sem materiais</button>
           </div>
-          <div class="tabs seg" role="group" aria-label="Cliente" id="client">
-            <button type="button" data-client="civis" aria-pressed="true">Civis</button>
-            <button type="button" data-client="parc" aria-pressed="false">Parcerias</button>
-          </div>
           <input type="search" class="field" id="search" name="q" autocomplete="off" placeholder="Procurar em Todos" aria-label="Procurar em Todos">
         </div>
         <div id="list"></div>
@@ -47,6 +43,10 @@
 
       <aside class="ficha grained" aria-labelledby="ficha-title">
         <div class="ficha-head"><h2 id="ficha-title">Ficha</h2><span class="units" id="units">0 itens</span></div>
+        <div class="tabs seg ficha-seg" role="group" aria-label="Para quem vendes" id="client">
+          <button type="button" data-client="parc" aria-pressed="true">Parcerias</button>
+          <button type="button" data-client="civis" aria-pressed="false">Civis</button>
+        </div>
         <div class="big" aria-live="polite">
           <div class="lbl" id="price-lbl">Preço a civis, com materiais (tabela + Blip)</div>
           <div class="figure" id="t-price">0</div>
@@ -166,7 +166,7 @@ let mode = load("crafting-mode", "com") === "sem" ? "sem" : "com";
 let showCost = load("crafting-show-cost", false) === true;
 // civis pagam o preço da tabela + o Blip; parcerias só o preço da tabela
 const parcOf = it => it[mode], civisOf = it => it[mode] + it.b;
-let client = load("crafting-client", "civis") === "parc" ? "parc" : "civis"; // para quem vendes
+let client = load("crafting-client", "parc") === "civis" ? "civis" : "parc"; // para quem vendes
 const priceOf = it => client === "civis" ? civisOf(it) : parcOf(it);
 
 const list = document.getElementById("list");
