@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Minas</title>
-<meta name="description" content="Quanto recebes ao entregar lingotes de prata, lingotes de cobre e areia, e quanto vale no mercado.">
+<meta name="description" content="Quanto recebes ao entregar lingotes de prata, lingotes de cobre, areia e minério, e quanto vale no mercado.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@200;400&family=Barlow:wght@300;400;500&display=swap">
@@ -29,12 +29,13 @@ window.CRAFT = {
   roundDown: true,                 // o que recebes arredonda para baixo
   matCols: false,
   valLabel: "Vale cada",           // quanto vale 1 unidade entregue = o que dá × mínimo do mercado
-  note: "A quantidade é o que entregas. Ao entregar tiram uma parte: 30 % dos lingotes de prata, 20 % dos lingotes de cobre e 60 % da areia. Ex.: 10 lingotes de prata dão 7 de prata. \"Vale cada\" é quanto vale 1 unidade entregue pelo que dá: 1 lingote de cobre = 0,8 × o preço do Cobre.",
+  note: "A quantidade é o que entregas. Ao entregar tiram uma parte: 30 % dos lingotes de prata, 20 % dos lingotes de cobre e 60 % da areia. Ex.: 10 lingotes de prata dão 7 de prata. 10 de minério dão 5 de níquel e 5 de enxofre. \"Vale cada\" é quanto vale 1 unidade entregue pelo que dá: 1 lingote de cobre = 0,8 × o preço do Cobre.",
   groups: [
     { name: "Minas", items: [
       { n: "Prata", m: { "Lingote de prata": 1 }, out: CONVERSOES["Lingote de prata"]["Prata"], sub: "Tiram 30 %: 10 lingotes dão 7" },
       { n: "Cobre", m: { "Lingote de cobre": 1 }, out: CONVERSOES["Lingote de cobre"]["Cobre"], sub: "Tiram 20 %: 10 lingotes dão 8" },
       { n: "Vidro", m: { "Areia": 1 },            out: CONVERSOES["Areia"]["Vidro"], sub: "Tiram 60 %: 10 de areia dão 4" },
+      { n: "Níquel e Enxofre", m: { "Minério": 1 }, outs: CONVERSOES["Minério"], sub: "10 de minério dão 5 de níquel e 5 de enxofre" },
     ]},
   ],
 };

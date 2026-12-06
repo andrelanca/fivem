@@ -88,7 +88,7 @@ Se o **item que sai** está no mercado (ou nos preços à mão), aparece a colun
 e, se o custo estiver completo, quanto ganhas/perdes.
 
 **Minas** (`public/minas/`, pedido 2026-11-20 — não é um craft: entregas e devolvem o remanescente): conversões com perda — entregas 10 lingotes de prata → 7 Prata
-(tiram 30 %), 10 lingotes de cobre → 8 Cobre (20 %), 10 areia → 4 Vidro (60 %). No motor: `out` < 1 por item +
+(tiram 30 %), 10 lingotes de cobre → 8 Cobre (20 %), 10 areia → 4 Vidro (60 %). 10 Minério → 5 Níquel + 5 Enxofre (pedido 2026-12-06: item com `outs: { Níquel: 0.5, Enxofre: 0.5 }`, mais de um resultado por entrega). No motor: `out` < 1 por item +
 `roundDown: true` (o que recebes arredonda para baixo). As percentagens estão em **`receitas.js` → `CONVERSOES`**
 (a página lê os `out` daí). Preço dos lingotes/areia = **o que dão** (pedido do André: 10 lingotes de cobre valem o
 mesmo que 8 Cobre): `Market.find("Lingote de cobre")` → 0,8 × mínimo do Cobre, `derived: true`. Coluna "Vale cada"

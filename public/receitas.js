@@ -16,4 +16,5 @@ window.CONVERSOES = {
   "Lingote de prata": { "Prata": 0.7 },   // tiram 30 %
   "Lingote de cobre": { "Cobre": 0.8 },   // tiram 20 %
   "Areia":            { "Vidro": 0.4 },   // tiram 60 %
+  "Minério":          { "Níquel": 0.5, "Enxofre": 0.5 }, // 10 minério → 5 níquel + 5 enxofre
 };

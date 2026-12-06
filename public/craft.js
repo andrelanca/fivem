@@ -28,7 +28,9 @@
   const items = [];
   groups.forEach((g, gi) => {
     g.id = g.id || "g" + gi;
-    g.items.forEach((it, i) => { it.key = it.key || g.id + "-" + i; it.out = it.out || out; it.group = g; items.push(it); });
+    g.items.forEach((it, i) => { it.key = it.key || g.id + "-" + i; it.out = it.out || out; it.group = g;
+      // outs: { "Níquel": 0.5, "Enxofre": 0.5 } → uma entrega dá mais do que um resultado (Minas)
+      it.outL = it.outs ? Object.entries(it.outs).map(([n, o]) => ({ n, o, sells: n })) : [{ n: it.n, o: it.out, sells: it.sells || it.n }]; items.push(it); });
   });
   // ordem dos materiais: a da config, ou a ordem em que aparecem
   const MATS = C.materials || [...new Set(items.flatMap(it => Object.keys(it.m || {})))];
@@ -99,13 +101,18 @@
     : `<td class="mats">${MATS.filter(k => it.m && it.m[k]).map(k => `${it.m[k]} ${esc(k)}`).join(" · ")}</td>`;
   const sub = it => it.sub != null ? it.sub : (it.out > 1 ? `Dá ${it.out} por craft` : "");
   // quanto recebes de q crafts (C.roundDown: arredonda para baixo, ex.: conversões com perda, out 0.7)
-  const got = (it, q) => C.roundDown ? Math.floor(q * it.out + 1e-9) : q * it.out;
+  const gotO = (o, q) => C.roundDown ? Math.floor(q * o + 1e-9) : q * o;
+  const got = (it, q) => gotO(it.out, q);
   // valor no mercado do que sai (só se o mercado, ou um preço à mão, tem esse item — não o custo de uma receita)
-  const outPrice = it => { const m = mkt && mkt.find(it.sells || it.n); return m && !m.made ? m : null; };
-  const valued = () => !!(mkt && items.some(outPrice));
+  const priceOf = name => { const m = mkt && mkt.find(name); return m && !m.made ? m : null; };
+  const outPrice = it => priceOf(it.sells || it.n);
+  const valued = () => !!(mkt && items.some(it => it.outL.some(x => priceOf(x.sells))));
   const valLabel = C.valLabel || "Vale";
   const dec = n => String(n).replace(".", ",");
-  const valCell = it => { const m = outPrice(it);
+  const valCell = it => { if (it.outs) {
+      const ps = it.outL.map(x => ({ x, m: priceOf(x.sells) })), ok = ps.filter(p => p.m);
+      return `<td class="num price cost" data-label="${esc(valLabel)}">${ok.length ? eur(ok.reduce((t, p) => t + p.m.min * p.x.o, 0)) + (ok.length < ps.length ? " +" : "") + `<div class="mats">${ps.map(p => `${dec(p.x.o)} × ${p.m ? eur(p.m.min) : "sem preço"}`).join(" + ")}</div>` : "—"}</td>`; }
+    const m = outPrice(it);
     return `<td class="num price cost" data-label="${esc(valLabel)}">${m ? eur(m.min * it.out) + (it.out !== 1 ? `<div class="mats">${dec(it.out)} × ${eur(m.min)}</div>` : "") : "—"}</td>`; };
 
   function drawTable() {
@@ -194,12 +201,16 @@
       : `${esc(s.it.n)} <span class="empty">${s.q}× craft</span>`;
     const recvN = s => s.it.out !== 1 ? fmt(got(s.it, s.q)) : s.q + "×";
     document.getElementById("sel").innerHTML = !sel.length ? `<p class="empty">Ainda nada.</p>`
-      : vc ? `<table class="list"><thead><tr><th>Item</th><th class="num">Recebes</th><th class="num">Vale</th></tr></thead><tbody>${sel.map(s => {
+      : vc ? `<table class="list"><thead><tr><th>Item</th><th class="num">Recebes</th><th class="num">Vale</th></tr></thead><tbody>${sel.map(s => s.it.outs ? s.it.outL.map(x => {
+          const m = priceOf(x.sells), n = gotO(x.o, s.q), v = m ? m.min * n : 0;
+          if (m) worth += v; else worthAll = false;
+          return `<tr><td>${esc(x.n)} <span class="empty">de ${fmt(s.q)} ${esc(Object.keys(s.it.m || {})[0] || "")}</span></td><td class="num">${fmt(n)}</td><td class="num${m ? "" : " dim"}">${m ? eur(v) : "sem preço"}</td></tr>`;
+        }).join("") : (() => {
           const m = outPrice(s.it), v = m ? m.min * got(s.it, s.q) : 0;
           if (m) worth += v; else worthAll = false;
           return `<tr><td>${recv(s)}</td><td class="num">${recvN(s)}</td><td class="num${m ? "" : " dim"}">${m ? eur(v) : "sem preço"}</td></tr>`;
-        }).join("")}<tr class="tot"><td>Total</td><td></td><td class="num">${eur(worth)}</td></tr></tbody></table>`
-      : table(sel.map(s => [recv(s), recvN(s)]));
+        })()).join("")}<tr class="tot"><td>Total</td><td></td><td class="num">${eur(worth)}</td></tr></tbody></table>`
+      : table(sel.flatMap(s => s.it.outs ? s.it.outL.map(x => [`${esc(x.n)} <span class="empty">de ${fmt(s.q)} ${esc(Object.keys(s.it.m || {})[0] || "")}</span>`, fmt(gotO(x.o, s.q))]) : [[recv(s), recvN(s)]]));
     const costOk = pc && mk.length && !noPrice.length;
     document.getElementById("val-note").textContent = vc && sel.length && worth
       ? `Vale ao preço mais baixo do mercado de ${Market.dm(mkt.date)}${worthAll ? "" : " (só o que tem preço)"}. Se venderes no mercado, com a taxa de ${Math.round(FEE * 100)} %, recebes ${eur(worth * (1 - FEE))}.`
@@ -229,7 +240,7 @@
     const r = render();
     if (!r.sel.length) { toast("A lista está vazia, não há nada para copiar."); return; }
     const txt = [
-      C.short.toUpperCase(), ...r.sel.map(s => s.it.out !== 1 ? `- ${fmt(s.q)}x ${C.roundDown ? Object.keys(s.it.m || {})[0] || s.it.n : "craft " + s.it.n} = ${fmt(got(s.it, s.q))}${outWord ? " " + outWord : " " + s.it.n}` : `- ${s.q}x ${s.it.n}`), "",
+      C.short.toUpperCase(), ...r.sel.map(s => s.it.outs ? `- ${fmt(s.q)}x ${Object.keys(s.it.m || {})[0] || s.it.n} = ${s.it.outL.map(x => fmt(gotO(x.o, s.q)) + " " + x.n).join(" + ")}` : s.it.out !== 1 ? `- ${fmt(s.q)}x ${C.roundDown ? Object.keys(s.it.m || {})[0] || s.it.n : "craft " + s.it.n} = ${fmt(got(s.it, s.q))}${outWord ? " " + outWord : " " + s.it.n}` : `- ${s.q}x ${s.it.n}`), "",
       "MATERIAIS", ...r.mk.map(k => `- ${fmt(r.mats[k])} ${k}`),
       ...(hasMoney ? ["", `${money} total: ${eur(r.price)}`] : []),
       ...(r.worth ? [`Vale no mercado (${Market.dm(mkt.date)}): ${eur(r.worth)} · com a taxa de ${Math.round(FEE * 100)} %: ${eur(r.worth * (1 - FEE))}`] : []),
