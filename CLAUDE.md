@@ -97,7 +97,7 @@ pagaste; com preço à mão no fivem-market (o que pagas pelos lingotes) aparece
 
 **Crafting (acessórios)** (pedido 2026-12-06): cada item tem `b` (Blip), `sem`/`com` (preço da tabela s/ e c/ materiais).
 Civis = tabela + Blip, Parcerias = só a tabela; switch **Com/Sem materiais** (default com, `localStorage` `crafting-mode`).
-A ficha mostra Civis, Parcerias e Blip; o custo dos materiais só com a caixa "Mostrar custo dos materiais" (`crafting-show-cost`).
+A ficha mostra Civis, Parcerias, Blip e **Lucro** = Parcerias − Blip (no modo sem materiais − custo dos materiais); o custo dos materiais só com a caixa "Mostrar custo dos materiais" (`crafting-show-cost`).
 Atualiza os preços dos materiais **ao abrir** (`updateFromMarket(true)`) sem mexer nos
 postos à mão (`localStorage` `crafting-mat-manual`); botão **Atualizar do mercado** troca todos. Origem por material
 em `crafting-mat-src` ("mercado, DD/MM" / "feito na Siderurgia, DD/MM" (prefixo `f:`) / "posto à mão").
