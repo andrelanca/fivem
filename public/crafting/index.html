@@ -53,7 +53,7 @@
         </div>
         <dl class="rows">
           <div><dt>Blip</dt><dd class="figure" id="t-blip">0</dd></div>
-          <div><dt id="lucro-lbl">Lucro, parcerias − Blip</dt><dd class="figure" id="t-lucro">0</dd></div>
+          <div><dt id="lucro-lbl">Lucro, preço da tabela</dt><dd class="figure" id="t-lucro">0</dd></div>
           <div id="row-cost" hidden><dt>Custo dos materiais</dt><dd class="figure" id="t-cost">0</dd></div>
         </dl>
         <label class="chk"><input type="checkbox" id="show-cost" name="show-cost"> Mostrar custo dos materiais</label>
@@ -201,19 +201,19 @@ document.getElementById("prices-grid").innerHTML = MAT_ORDER.map((k, i) => `
   <input class="field" type="number" min="0" step="any" inputmode="decimal" name="mp-${i}" id="mp-${i}" data-mat="${esc(k)}" placeholder="0"></label>`).join("");
 
 function render() {
-  const mats = {}; let blip = 0, price = 0, units = 0; const sel = [];
+  const mats = {}; let blip = 0, price = 0, tab = 0, units = 0; const sel = [];
   items.forEach(it => {
     const q = qty[it.key] || 0;
     const row = list.querySelector(`[data-key="${it.key}"]`);
     row.classList.toggle("on", q > 0);
-    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "price" ? priceOf(it) : priceOf(it) - it.b); });
+    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "price" ? priceOf(it) : parcOf(it)); });
     row.querySelector('button[data-d="-1"]').disabled = q === 0;
     const inp = document.getElementById("q-" + it.key);
     if (document.activeElement !== inp) inp.value = q || "";
     if (!q) return;
     units += q;
     for (const [k, v] of Object.entries(it.m)) mats[k] = (mats[k] || 0) + v * q;
-    blip += it.b * q; price += priceOf(it) * q;
+    blip += it.b * q; price += priceOf(it) * q; tab += parcOf(it) * q;
     sel.push({ it, q });
   });
   CATS.forEach(c => {
@@ -233,15 +233,15 @@ function render() {
   document.getElementById("d-units").textContent = units + (units === 1 ? " item" : " itens");
   document.getElementById("t-blip").textContent = fmt(blip);
   document.getElementById("t-cost").textContent = fmt(cost);
-  // lucro = preço − Blip; sem materiais os materiais são nossos, por isso também saem
-  const lucro = price - blip - (mode === "sem" ? cost : 0);
+  // lucro = o preço da tabela (o Blip só passa por nós); sem materiais os materiais são nossos, por isso também saem
+  const lucro = tab - (mode === "sem" ? cost : 0);
   const noPrice = mode === "sem" && mk.some(k => !matPrice[k]);
   const lu = document.getElementById("t-lucro");
   lu.textContent = (lucro < 0 ? "−" : "") + fmt(Math.abs(lucro));
   lu.className = "figure" + (lucro > 0 ? " pos" : lucro < 0 ? " neg" : "");
   document.getElementById("lucro-lbl").textContent = mode === "sem"
-    ? `Lucro, ${who} − Blip − materiais` + (noPrice ? " (falta preço)" : "")
-    : `Lucro, ${who} − Blip`;
+    ? "Lucro, tabela − materiais" + (noPrice ? " (falta preço)" : "")
+    : "Lucro, preço da tabela";
   document.getElementById("row-cost").hidden = !showCost;
   document.getElementById("mats-box").hidden = !showCost;
   document.querySelectorAll("#client button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.client === client)));
