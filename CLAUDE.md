@@ -96,8 +96,8 @@ com a conta por baixo ("0,8 × 390 €"). Um valor `derived` **não conta como c
 pagaste; com preço à mão no fivem-market (o que pagas pelos lingotes) aparece o Custo e o lucro.
 
 **Crafting (acessórios)** (pedido 2026-12-06): cada item tem `b` (Blip), `sem`/`com` (preço da tabela s/ e c/ materiais).
-Preço cobrado = tabela + Blip (civis e parcerias, pedido 2026-12-08: kevlar 6.000 + 5.500 = 11.500); switch **Com/Sem materiais** (default com, `localStorage` `crafting-mode`).
-Switch **Parcerias / Civis** na ficha (`crafting-client`, default parcerias): tabela e ficha mostram esse preço, o Blip e o **Lucro** = preço da tabela, o Blip não é lucro (pedido 2026-12-08; sem materiais também − custo dos materiais); o custo e os "Materiais necessários" só com a caixa "Mostrar custo dos materiais" (`crafting-show-cost`).
+Preço cobrado = tabela + Blip (pedido 2026-12-08: kevlar 6.000 + 5.500 = 11.500; já não há Civis/Parcerias); switch **Com/Sem materiais** (default com, `localStorage` `crafting-mode`).
+Tabela e ficha mostram o preço, o Blip e o **Lucro** = preço da tabela, o Blip não é lucro (pedido 2026-12-08; sem materiais também − custo dos materiais); o custo e os "Materiais necessários" só com a caixa "Mostrar custo dos materiais" (`crafting-show-cost`).
 Atualiza os preços dos materiais **ao abrir** (`updateFromMarket(true)`) sem mexer nos
 postos à mão (`localStorage` `crafting-mat-manual`); botão **Atualizar do mercado** troca todos. Origem por material
 em `crafting-mat-src` ("mercado, DD/MM" / "feito na Siderurgia, DD/MM" (prefixo `f:`) / "posto à mão").

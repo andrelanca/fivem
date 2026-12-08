@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Calculadora de Crafting</title>
-<meta name="description" content="Calcula materiais, Blip e preço a civis e parcerias dos acessórios de armas e kevlar para o servidor FiveM.">
+<meta name="description" content="Calcula materiais, Blip, preço e lucro dos acessórios de armas e kevlar para o servidor FiveM.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@200;400&family=Barlow:wght@300;400;500&display=swap">
@@ -43,12 +43,8 @@
 
       <aside class="ficha grained" aria-labelledby="ficha-title">
         <div class="ficha-head"><h2 id="ficha-title">Ficha</h2><span class="units" id="units">0 itens</span></div>
-        <div class="tabs seg ficha-seg" role="group" aria-label="Para quem vendes" id="client">
-          <button type="button" data-client="parc" aria-pressed="true">Parcerias</button>
-          <button type="button" data-client="civis" aria-pressed="false">Civis</button>
-        </div>
         <div class="big" aria-live="polite">
-          <div class="lbl" id="price-lbl">Preço a civis, com materiais (tabela + Blip)</div>
+          <div class="lbl" id="price-lbl">Preço, com materiais (tabela + Blip)</div>
           <div class="figure" id="t-price">0</div>
         </div>
         <dl class="rows">
@@ -99,7 +95,7 @@
 </main>
 
 <div class="dock" id="dock">
-  <div><span class="lbl"><span id="d-client">Civis</span>, <span id="d-units">0 itens</span></span><span class="figure" id="d-price">0</span></div>
+  <div><span class="lbl">Preço, <span id="d-units">0 itens</span></span><span class="figure" id="d-price">0</span></div>
   <a class="btn" href="#ficha-title" id="d-go">Ver ficha</a>
 </div>
 
@@ -164,11 +160,8 @@ let cat = "todos";
 // "com" = o cliente traz os materiais (coluna c/materiais da tabela), "sem" = os materiais são nossos
 let mode = load("crafting-mode", "com") === "sem" ? "sem" : "com";
 let showCost = load("crafting-show-cost", false) === true;
-// parcOf = preço da tabela (= o lucro); civisOf = tabela + Blip (= o que cobras)
-const parcOf = it => it[mode], civisOf = it => it[mode] + it.b;
-let client = load("crafting-client", "parc") === "civis" ? "civis" : "parc"; // para quem vendes
-// o que cobras = tabela + Blip, a civis e a parcerias (pedido 2026-12-08: kevlar a parcerias = 6.000 + 5.500 = 11.500)
-const priceOf = it => civisOf(it);
+// tabOf = preço da tabela (= o lucro); priceOf = o que cobras = tabela + Blip (kevlar: 6.000 + 5.500 = 11.500)
+const tabOf = it => it[mode], priceOf = it => it[mode] + it.b;
 
 const list = document.getElementById("list");
 const tabs = document.getElementById("tabs");
@@ -177,7 +170,7 @@ tabs.innerHTML = [{ id: "todos", name: "Todos" }, ...CATS].map(c =>
   `<button type="button" role="tab" data-cat="${c.id}" aria-selected="${c.id === cat}">${esc(c.name)}<span class="n" id="cnt-${c.id}"></span></button>`).join("");
 
 list.innerHTML = `<table class="sheet">
-  <thead><tr><th>Acessório</th><th>Materiais</th><th class="num">Blip</th><th class="num" id="th-price">Civis</th><th class="num">Lucro</th><th class="num">Quantidade</th></tr></thead>
+  <thead><tr><th>Acessório</th><th>Materiais</th><th class="num">Blip</th><th class="num">Preço</th><th class="num">Lucro</th><th class="num">Quantidade</th></tr></thead>
   ${CATS.map(c => `<tbody class="group" data-cat="${c.id}">
     <tr class="ghead"><td colspan="6"><h2>${esc(c.name)}</h2></td></tr>
     ${c.items.map(it => `<tr class="item" data-key="${it.key}" data-search="${esc((c.name + " " + it.n + " " + it.g).toLowerCase())}">
@@ -207,14 +200,14 @@ function render() {
     const q = qty[it.key] || 0;
     const row = list.querySelector(`[data-key="${it.key}"]`);
     row.classList.toggle("on", q > 0);
-    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "price" ? priceOf(it) : parcOf(it)); });
+    row.querySelectorAll("td.price").forEach(td => { const k = td.dataset.k; td.textContent = fmt(k === "blip" ? it.b : k === "price" ? priceOf(it) : tabOf(it)); });
     row.querySelector('button[data-d="-1"]').disabled = q === 0;
     const inp = document.getElementById("q-" + it.key);
     if (document.activeElement !== inp) inp.value = q || "";
     if (!q) return;
     units += q;
     for (const [k, v] of Object.entries(it.m)) mats[k] = (mats[k] || 0) + v * q;
-    blip += it.b * q; price += priceOf(it) * q; tab += parcOf(it) * q;
+    blip += it.b * q; price += priceOf(it) * q; tab += tabOf(it) * q;
     sel.push({ it, q });
   });
   CATS.forEach(c => {
@@ -225,12 +218,10 @@ function render() {
   const mk = MAT_ORDER.filter(k => mats[k]);
   const cost = mk.reduce((s, k) => s + mats[k] * (matPrice[k] || 0), 0);
   document.getElementById("units").textContent = units + (units === 1 ? " item" : " itens");
-  const who = client === "civis" ? "civis" : "parcerias", mt = mode === "com" ? "com materiais" : "sem materiais";
+  const mt = mode === "com" ? "com materiais" : "sem materiais";
   document.getElementById("t-price").textContent = fmt(price);
   document.getElementById("d-price").textContent = fmt(price);
-  document.getElementById("d-client").textContent = client === "civis" ? "Civis" : "Parcerias";
-  document.getElementById("th-price").textContent = client === "civis" ? "Civis" : "Parcerias";
-  document.getElementById("price-lbl").textContent = `Preço a ${who}, ${mt} (tabela + Blip)`;
+  document.getElementById("price-lbl").textContent = `Preço, ${mt} (tabela + Blip)`;
   document.getElementById("d-units").textContent = units + (units === 1 ? " item" : " itens");
   document.getElementById("t-blip").textContent = fmt(blip);
   document.getElementById("t-cost").textContent = fmt(cost);
@@ -245,7 +236,6 @@ function render() {
     : "Lucro, preço da tabela";
   document.getElementById("row-cost").hidden = !showCost;
   document.getElementById("mats-box").hidden = !showCost;
-  document.querySelectorAll("#client button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.client === client)));
   document.getElementById("show-cost").checked = showCost;
   document.querySelectorAll("#matmode button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === mode)));
   document.getElementById("mats").innerHTML = mk.length
@@ -259,7 +249,7 @@ function render() {
     ? `<table class="list"><tbody>${sel.map(s => `<tr><td>${esc(s.it.n)} <span class="empty">${esc(s.it.cat.name)}</span></td><td class="num">${s.q}×</td></tr>`).join("")}</tbody></table>`
     : `<p class="empty">Sem itens.</p>`;
   store("crafting-qty", qty);
-  return { mats, mk, blip, price, who, mt, lucro, sel, cost };
+  return { mats, mk, blip, price, mt, lucro, sel, cost };
 }
 
 // cada separador tem a sua própria pesquisa
@@ -302,10 +292,6 @@ searchEl.addEventListener("input", () => { searchByCat[cat] = searchEl.value; fi
 document.getElementById("matmode").addEventListener("click", e => {
   const b = e.target.closest("button[data-mode]"); if (!b) return;
   mode = b.dataset.mode; store("crafting-mode", mode); render();
-});
-document.getElementById("client").addEventListener("click", e => {
-  const b = e.target.closest("button[data-client]"); if (!b) return;
-  client = b.dataset.client; store("crafting-client", client); render();
 });
 document.getElementById("show-cost").addEventListener("change", e => { showCost = e.target.checked; store("crafting-show-cost", showCost); render(); });
 
@@ -430,7 +416,7 @@ document.getElementById("copy").addEventListener("click", () => {
   const txt = [
     "MATERIAIS", ...r.mk.map(k => `- ${fmt(r.mats[k])} ${k}`), "",
     `Dinheiro (Blip): ${fmt(r.blip)}`,
-    `Preço a ${r.who} (${r.mt}): ${fmt(r.price)}`,
+    `Preço (${r.mt}): ${fmt(r.price)}`,
     `Lucro: ${fmt(r.lucro)}`
   ].join("\n");
   navigator.clipboard.writeText(txt).then(() => toast("Materiais, Blip e preços copiados."), () => toast("Este browser não deixou copiar. Tenta noutro browser."));
