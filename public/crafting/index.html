@@ -164,10 +164,11 @@ let cat = "todos";
 // "com" = o cliente traz os materiais (coluna c/materiais da tabela), "sem" = os materiais são nossos
 let mode = load("crafting-mode", "com") === "sem" ? "sem" : "com";
 let showCost = load("crafting-show-cost", false) === true;
-// civis pagam o preço da tabela + o Blip; parcerias só o preço da tabela
+// parcOf = preço da tabela (= o lucro); civisOf = tabela + Blip (= o que cobras)
 const parcOf = it => it[mode], civisOf = it => it[mode] + it.b;
 let client = load("crafting-client", "parc") === "civis" ? "civis" : "parc"; // para quem vendes
-const priceOf = it => client === "civis" ? civisOf(it) : parcOf(it);
+// o que cobras = tabela + Blip, a civis e a parcerias (pedido 2026-12-08: kevlar a parcerias = 6.000 + 5.500 = 11.500)
+const priceOf = it => civisOf(it);
 
 const list = document.getElementById("list");
 const tabs = document.getElementById("tabs");
@@ -229,7 +230,7 @@ function render() {
   document.getElementById("d-price").textContent = fmt(price);
   document.getElementById("d-client").textContent = client === "civis" ? "Civis" : "Parcerias";
   document.getElementById("th-price").textContent = client === "civis" ? "Civis" : "Parcerias";
-  document.getElementById("price-lbl").textContent = `Preço a ${who}, ${mt}` + (client === "civis" ? " (tabela + Blip)" : " (tabela)");
+  document.getElementById("price-lbl").textContent = `Preço a ${who}, ${mt} (tabela + Blip)`;
   document.getElementById("d-units").textContent = units + (units === 1 ? " item" : " itens");
   document.getElementById("t-blip").textContent = fmt(blip);
   document.getElementById("t-cost").textContent = fmt(cost);
